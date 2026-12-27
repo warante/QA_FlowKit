@@ -492,7 +492,8 @@ test('configuration and CLI references expose the provenance contract and real c
   const cli = await fs.readFile(path.join(repoRoot, 'docs/qa-ai/cli-reference.md'), 'utf8');
   for (const [script, flags] of [
     ['execute.mjs', ['--record-evidence', '--force', '--dry-run', '--id', '--plan']],
-    ['validate-target.mjs', ['--sarif', '--json']]
+    ['validate-target.mjs', ['--sarif', '--json']],
+    ['validate-execution-evidence.mjs', ['--allow-missing', '--json']]
   ]) {
     const help = execFileSync(process.execPath, [path.join(repoRoot, '.qa-ai/scripts', script), '--help'], {
       encoding: 'utf8',
