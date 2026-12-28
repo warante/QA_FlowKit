@@ -41,7 +41,7 @@ Align with `.qa-ai/rules/gherkin.rules.md` and `validate-features.mjs`:
 - `gherkin.scenarioLayout: multiple-per-file` permits cohesive scenarios in one feature and requires a unique scenario-level `@id:` when more than one scenario exists.
 - `gherkin.scenarioLayout: one-per-file` enforces one scenario per feature for TestRail-friendly operation.
 - Manual tests also have `.feature` files.
-- Every `.feature` must include the configured acceptance criteria label: `Acceptance Criteria:` for English or `Criterios de aceptacion:` for Spanish.
+- Every `.feature` must include the configured acceptance criteria label: `Acceptance Criteria:` for English or `Criterios de aceptación:` for Spanish.
 - **Required tags:** `@priority:`, `@type:`, `@manual:`.
 - **Recommended tags:** `@rf:` (requirement ID), `@id:` (test case ID).
 - RF traceability via `@rf:`, Scenario title and filename; the **Feature title does not need** an embedded RF ID.
