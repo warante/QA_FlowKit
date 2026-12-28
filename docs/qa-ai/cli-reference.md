@@ -227,6 +227,18 @@ the command.
 
 `validate-execution-evidence` loads and parses JUnit XML or Cucumber JSON results, mapping them to automated test IDs in the traceability matrix. Failed tests that are quarantined only log warnings, while non-quarantined failures fail the gate. Missing results fail the command unless `--allow-missing` is passed.
 
+**Sanity-check filtered runs.** A zero exit code and a nonzero test count do not prove that the selected test ran.
+For example, with [Node.js test name filtering](https://nodejs.org/docs/latest-v24.x/api/test.html#filtering-tests-by-name),
+Node.js 24 can emit a passing file-level JUnit row when no test name matches. If the file name includes a case ID, such as
+`TC123-motor.test.js`, that row can match the matrix even though the test body did not run.
+
+- Put the case ID in the individual test name (for example, `TC123 completes the duel`), not in the file or suite name.
+- Check the fresh report for the expected individual test name and a passing, non-skipped result, not just a count.
+- When setting up the integration, run both a matching filter and a deliberately unmatched filter. With
+  `execution.resultsPaths` configured to read only that run's report, run
+  `npx qa-flowkit validate-execution-evidence --json` without `--allow-missing`. The matching run should report the case
+  as `passed`; the unmatched run should report it as `missing` and exit nonzero.
+
 `validate-healing-log` parses the governed test healing log `.qa-ai/output/healing-log.md`. It verifies that healed test cases exist in the traceability matrix, repair types are valid, justifications are sufficient, and modified files remain strictly within the configured specs directories (never modifying Gherkin `.feature` files).
 
 `validate-test-impact` parses the test impact analysis report `.qa-ai/output/test-impact-analysis.md`. It ensures all declared test cases and RFs exist in the traceability matrix, the selected list matches the union of the table's affected test cases, and all linked tests for affected RFs are selected according to the Superset Rule.
