@@ -227,6 +227,11 @@ the command.
 
 `validate-execution-evidence` loads and parses JUnit XML or Cucumber JSON results, mapping them to automated test IDs in the traceability matrix. Failed tests that are quarantined only log warnings, while non-quarantined failures fail the gate. Missing results fail the command unless `--allow-missing` is passed.
 
+Linked skipped cases are reported as skipped, not passed execution. If any automated case for an RF is skipped, the
+RF summary reports `status: skipped` unless a failure, quarantined failure or missing result takes precedence.
+The CLI includes the skipped count and a warning. A mixed passed/skipped RF is not fully passed. This is diagnostic:
+skips alone do not change the validator's exit code or create a new release gate.
+
 **Sanity-check filtered runs.** A zero exit code and a nonzero test count do not prove that the selected test ran.
 For example, with [Node.js test name filtering](https://nodejs.org/docs/latest-v24.x/api/test.html#filtering-tests-by-name),
 Node.js 24 can emit a passing file-level JUnit row when no test name matches. If the file name includes a case ID, such as

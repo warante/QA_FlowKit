@@ -64,6 +64,10 @@ When `execution.resultsPaths` is configured in `qa-ai.config.yaml` and the repos
 3. Tests marked as quarantined (e.g. `quarantined: true` in the mapping file) are excluded from failure status and only log warnings with their quarantine reason and reviewed date.
 4. If any non-quarantined automated test fails, or if any automated test is missing results (unless `--allow-missing` is passed), the release gate validation fails.
 
+A skipped test does not meet the passed-run expectation in item 2. The current execution evidence validator exposes
+skips as a nonblocking warning and RF status; it does not automatically reject a gate solely for a skipped result.
+Review the execution evidence report before accepting a `PASS` decision.
+
 When `aiTesting.enabled: true` and the traceability matrix contains AI-marked RFs:
 
 1. Enterprise `PASS` also runs AI eval evidence checks. `WAIVED` keeps the existing human-approval behavior.
