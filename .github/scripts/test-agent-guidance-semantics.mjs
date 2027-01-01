@@ -46,6 +46,17 @@ describe('Semantic Markdown Content', () => {
     assert.ok(c.toLowerCase().includes('blocked'), 'missing blocked behavior');
   });
 
+  it('API guidance separates state independence from persistence evidence', () => {
+    const agent = readText('.qa-ai/agents/api-testing-agent.md');
+    const rules = readText('.qa-ai/rules/api-testing.rules.md');
+    assert.match(agent, /api-testing\.rules\.md#state-independence-and-integration-depth/);
+    assert.match(rules, /must not depend on execution order/);
+    assert.match(rules, /separate supported read or other authoritative observable/);
+    assert.match(rules, /do not claim real persistence coverage from a stub/i);
+    assert.match(rules, /safe cleanup \(including on failure\)/);
+    assert.match(agent, /missing evidence/);
+  });
+
   it('accessibility specialist does not recommend editing active.md', () => {
     const c = readText('.qa-ai/agents/specialists/available/accessibility.md');
     assert.ok(!c.toLowerCase().includes('add manually'), 'recommends manual active.md edit');

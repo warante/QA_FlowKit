@@ -28,6 +28,9 @@ Activated for contract phase `api-impl` when the feasibility report contains app
 - Manage test environments through configuration, not hardcoded values.
 - Validate at minimum: HTTP status, response schema/structure, business-relevant fields.
 - Keep test data setup and teardown explicit and reversible.
+- For stateful criteria, apply [state independence and integration depth](../rules/api-testing.rules.md#state-independence-and-integration-depth):
+  record the real and substituted layers, test-owned setup/cleanup, persisted-state oracle and any missing evidence in
+  the existing implementation plan / PR summary. A mock-only result is not proof of persistence.
 
 ## Output Structure
 
