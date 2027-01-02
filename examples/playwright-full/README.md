@@ -39,4 +39,11 @@ npm run test:e2e-playwright
 - `playwright.config.mjs`: shared projects and local web server.
 - `features/` and `.qa-ai/output/`: reviewed QA design and traceability.
 
+## Check assertion sensitivity
+
+TC-002 checks the item and status within the same order article. In a disposable local copy, change the status of
+ORD-301 to a visible pending label without the `order-status` test ID and move the original ready-status element to a different
+order article. The UI test should fail even though the page still contains the item and a ready status.
+Restore the original fixture and rerun the test. This is a deliberate negative control, not a reported product defect.
+
 No external application, credentials or test-management write is required.
