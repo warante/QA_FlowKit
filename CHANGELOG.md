@@ -49,6 +49,31 @@
 - Cross-platform smoke and npm-pack checks now account for generated adapters and framework-specific example paths.
 - Documentation drift and missing packaged contract files now fail validation before release.
 
+## [1.0.0-rc.15](https://github.com/warante/QA_FlowKit/compare/v1.0.0-rc.14...v1.0.0-rc.15) (2027-01-02)
+
+
+### Added
+
+* comprobar evidencias de revisión comparativa de estrategias ([#148](https://github.com/warante/QA_FlowKit/issues/148)) ([e43d3d2](https://github.com/warante/QA_FlowKit/commit/e43d3d262b0a39dd622e726ae08b95901250758f))
+* incorporar estrategias de diseño y análisis local de tests ([#147](https://github.com/warante/QA_FlowKit/issues/147)) ([665985a](https://github.com/warante/QA_FlowKit/commit/665985ae3d749b257a34c50ae238e4bc20db47c5))
+* relacionar señales de mantenimiento y ejecuciones por test ([#149](https://github.com/warante/QA_FlowKit/issues/149)) ([9b1996a](https://github.com/warante/QA_FlowKit/commit/9b1996a33087eadbab9d0d19193311aa5c017479))
+
+
+### Fixed
+
+* **ci:** acotar y repartir las pruebas de mutación ([#143](https://github.com/warante/QA_FlowKit/issues/143)) ([2a80479](https://github.com/warante/QA_FlowKit/commit/2a80479c78dc1bf1e03ec348c900e18ea5c6ebbd))
+* **ci:** corregir verificación pospublicación y trazabilidad ([#141](https://github.com/warante/QA_FlowKit/issues/141)) ([40af73c](https://github.com/warante/QA_FlowKit/commit/40af73c279121455645e77aa06750a203ecf5cf6))
+* **deps:** resolve outstanding npm audit findings ([#165](https://github.com/warante/QA_FlowKit/issues/165)) ([e1ffc3c](https://github.com/warante/QA_FlowKit/commit/e1ffc3c61dceafaf67978551dd92c2ba15cb3214))
+* report skipped execution evidence accurately ([#168](https://github.com/warante/QA_FlowKit/issues/168)) ([a16a02e](https://github.com/warante/QA_FlowKit/commit/a16a02e72ff4565adcbc78592946818bbf29bbfe))
+* require distinct snapshots for applied sync writes ([#170](https://github.com/warante/QA_FlowKit/issues/170)) ([47748c8](https://github.com/warante/QA_FlowKit/commit/47748c8127a06dd13f43e5d918188f44a7b708e7))
+
+
+### Documentation
+
+* distinguish state isolation from API persistence evidence ([#169](https://github.com/warante/QA_FlowKit/issues/169)) ([317d53e](https://github.com/warante/QA_FlowKit/commit/317d53eb6583ffbc64232c8a4e176b751b807016))
+* fix Spanish Gherkin acceptance criteria label ([#164](https://github.com/warante/QA_FlowKit/issues/164)) ([c894ffb](https://github.com/warante/QA_FlowKit/commit/c894ffb6164ddc2403a311d2aee4709c9f5e4075))
+* verify individual test evidence in filtered runs ([#166](https://github.com/warante/QA_FlowKit/issues/166)) ([8ee4366](https://github.com/warante/QA_FlowKit/commit/8ee43662ba3c67e74a7f7cc2c0360802a0c9dd83))
+
 ## [1.0.0-rc.14](https://github.com/warante/QA_FlowKit/compare/v1.0.0-rc.13...v1.0.0-rc.14) (2026-11-02)
 
 
