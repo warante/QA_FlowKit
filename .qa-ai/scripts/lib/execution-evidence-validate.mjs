@@ -426,8 +426,15 @@ export async function validateExecutionEvidence(cwd, options = {}) {
       rfReport.status = 'quarantined-failed';
     } else if (rfReport.missing > 0) {
       rfReport.status = 'missing';
+    } else if (rfReport.skipped > 0) {
+      rfReport.status = 'skipped';
     } else {
       rfReport.status = 'passed';
+    }
+    if (rfReport.skipped > 0) {
+      warnings.push(
+        `[WARN] ${rf} has ${rfReport.skipped} skipped automated test(s); skipped results are not passed evidence.`
+      );
     }
   }
 

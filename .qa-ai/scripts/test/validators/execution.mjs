@@ -404,6 +404,91 @@ traceability:
   }
 });
 
+test('validateExecutionEvidence: skipped cases do not produce a passed RF summary', async () => {
+  await withTempWorkspace('qa-evidence-skipped-', async (tmp) => {
+    await fs.mkdir(path.join(tmp, '.qa-ai', 'output'), { recursive: true });
+    await fs.mkdir(path.join(tmp, 'reports'));
+    await fs.writeFile(
+      path.join(tmp, '.qa-ai', 'qa-ai.config.yaml'),
+      `execution:
+  resultsPaths:
+    - reports/junit.xml
+traceability:
+  matrixPath: .qa-ai/output/matrix.md
+testrail:
+  mappingFile: .qa-ai/output/mapping.json
+`
+    );
+    await fs.writeFile(
+      path.join(tmp, '.qa-ai', 'output', 'matrix.md'),
+      `| Requirement Source | RF | Feature File | Test Management Case ID | Type | Priority | Automation Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| reqs/duel.md | RF-101 | features/one.feature | TC-101 | e2e | high | automated |
+| reqs/duel.md | RF-101 | features/two.feature | TC-102 | e2e | high | automated |
+`
+    );
+    const passing = (id) => `<testcase name="${id}" />`;
+    const skipped = (id) => `<testcase name="${id}"><skipped /></testcase>`;
+    const failing = (id) => `<testcase name="${id}"><failure message="failed" /></testcase>`;
+    const setResults = (...rows) =>
+      fs.writeFile(path.join(tmp, 'reports', 'junit.xml'), `<testsuite>${rows.join('')}</testsuite>`);
+
+    await setResults(passing('TC-101'), passing('TC-102'));
+    const passed = await validateExecutionEvidence(tmp);
+    assert.equal(passed.ok, true);
+    assert.equal(passed.report['RF-101'].status, 'passed');
+    assert.deepEqual(passed.warnings, []);
+
+    await setResults(skipped('TC-101'), skipped('TC-102'));
+    const allSkipped = await validateExecutionEvidence(tmp);
+    assert.equal(allSkipped.ok, true, 'Skipping is advisory, not a new gate');
+    assert.equal(allSkipped.report['RF-101'].status, 'skipped');
+    assert.equal(allSkipped.report['RF-101'].skipped, 2);
+    assert.equal(allSkipped.report['RF-101'].passed, 0);
+    assertIncludes(allSkipped.warnings, 'RF-101');
+    assertIncludes(allSkipped.warnings, '2 skipped');
+
+    const json = runValidatorScript('validate-execution-evidence.mjs', tmp, ['--json']);
+    assert.equal(json.exitCode, 0);
+    const parsed = JSON.parse(json.stdout);
+    assert.equal(parsed.report['RF-101'].status, 'skipped');
+    assert.ok(parsed.findings.some((f) => f.severity === 'warning' && f.message.includes('2 skipped')));
+    const text = runValidatorScript('validate-execution-evidence.mjs', tmp);
+    assert.equal(text.exitCode, 0);
+    assert.match(text.stdout, /status=skipped .*skipped=2/);
+
+    await setResults(passing('TC-101'), skipped('TC-102'));
+    const mixed = await validateExecutionEvidence(tmp);
+    assert.equal(mixed.ok, true);
+    assert.equal(mixed.report['RF-101'].status, 'skipped');
+    assert.equal(mixed.report['RF-101'].passed, 1);
+    assert.equal(mixed.report['RF-101'].skipped, 1);
+
+    await setResults(skipped('TC-101'), failing('TC-102'));
+    const failed = await validateExecutionEvidence(tmp);
+    assert.equal(failed.ok, false);
+    assert.equal(failed.report['RF-101'].status, 'failed');
+
+    await fs.writeFile(
+      path.join(tmp, '.qa-ai', 'output', 'mapping.json'),
+      JSON.stringify({
+        'TC-102': { quarantined: true, quarantineReason: 'known fixture failure' }
+      })
+    );
+    const quarantined = await validateExecutionEvidence(tmp);
+    assert.equal(quarantined.ok, true);
+    assert.equal(quarantined.report['RF-101'].status, 'quarantined-failed');
+
+    await setResults(skipped('TC-101'));
+    const missing = await validateExecutionEvidence(tmp);
+    assert.equal(missing.ok, false);
+    assert.equal(missing.report['RF-101'].status, 'missing');
+    const allowedMissing = await validateExecutionEvidence(tmp, { allowMissing: true });
+    assert.equal(allowedMissing.ok, true);
+    assert.equal(allowedMissing.report['RF-101'].status, 'missing');
+  });
+});
+
 test('validateExecutionEvidence: enforces eval evidence for AI RFs and statistical thresholds', async () => {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'qa-ai-eval-evidence-'));
   try {
