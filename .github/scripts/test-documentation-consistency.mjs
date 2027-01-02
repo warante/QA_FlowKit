@@ -674,3 +674,11 @@ test('npm-pack-allowlist includes agent-guidance contract and schema files', asy
   assert.match(allowlist, /agent-guidance\.v1\.schema\.json/);
   assert.match(allowlist, /agent-guidance-contract\.mjs/);
 });
+
+test('governed sync documents distinct snapshot paths and evidence limitations', async () => {
+  const guide = await fs.readFile(path.join(repoRoot, 'docs/qa-ai/governed-sync.md'), 'utf8');
+  assert.match(guide, /distinct pre-apply and post-apply snapshot paths/);
+  assert.match(guide, /must not be reused as post-apply evidence/);
+  assert.match(guide, /for an applied update the case hash must change/);
+  assert.match(guide, /whether a fresh remote read actually occurred/);
+});

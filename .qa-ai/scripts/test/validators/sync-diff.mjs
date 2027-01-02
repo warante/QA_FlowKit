@@ -402,6 +402,103 @@ test('validate-sync-result: accepts valid diff and results', async () => {
   }
 });
 
+test('validate-sync-result: successful writes require distinct pre-apply and post-apply snapshot paths', async () => {
+  await withTempWorkspace('qa-test-snapshot-alias-', async (tmp) => {
+    const write = (file, content) => fs.writeFile(path.join(tmp, file), content, 'utf8');
+    const header =
+      '# Snapshot\n| External ID | Title | Section/Suite | Status | Hash |\n| --- | --- | --- | --- | --- |\n';
+    const before = `${header}| C123 | Old | Suite | Active | hash-old |\n`;
+    const after = `${header}| C123 | Updated | Suite | Active | hash-new |\n`;
+    const defaultSnapshot = '.qa-ai/output/test-management-remote-snapshot.md';
+    await fs.mkdir(path.join(tmp, '.qa-ai/output'), { recursive: true });
+    await write('before.md', before);
+    await write('after.md', after);
+    await write('unchanged.md', before);
+    await write(defaultSnapshot, before);
+    const args = [
+      '--diff-path',
+      'diff.md',
+      '--apply-log-path',
+      'apply.md',
+      '--rollback-path',
+      'rollback.md',
+      '--mapping-path',
+      'mapping.json',
+      '--json'
+    ];
+    const check = (pre, post) =>
+      runScript('validate-sync-result.mjs', tmp, [
+        ...args,
+        ...(pre ? ['--pre-snapshot-path', pre] : []),
+        ...(post ? ['--post-snapshot-path', post] : [])
+      ]);
+    const result = (res, status, message) => {
+      assert.equal(res.status, status, res.stdout + res.stderr);
+      const parsed = JSON.parse(res.stdout);
+      assert.equal(parsed.ok, status === 0);
+      if (message) assertIncludes(parsed.errors, message);
+    };
+    async function setup(action, outcome, rollbackStatus = 'pending') {
+      const extId = action === 'update' ? 'C123' : '';
+      const key = action === 'create' ? 'idemp-123' : '';
+      const rollbackAction = action === 'create' ? 'deactivate' : action === 'update' ? 'restore' : 'none';
+      await write(
+        'diff.md',
+        '# Diff\n| ID | Action | External ID | Field changes | Idempotency key |\n| --- | --- | --- | --- | --- |\n' +
+          `| TC-002 | ${action} | ${extId} | Title: Updated | ${key} |\n`
+      );
+      await write(
+        'apply.md',
+        '# Apply\n| ID | Action | External ID | Result | Timestamp |\n| --- | --- | --- | --- | --- |\n' +
+          `| TC-002 | ${action} | C123 | ${outcome} | 2027-01-02T10:06:00Z |\n`
+      );
+      await write(
+        'rollback.md',
+        '# Rollback\n| ID | Action | External ID | Rollback action | Rollback details | Status |\n| --- | --- | --- | --- | --- | --- |\n' +
+          `| TC-002 | ${action} | ${extId} | ${rollbackAction} | ${rollbackAction} | ${rollbackStatus} |\n`
+      );
+      await write(
+        'mapping.json',
+        JSON.stringify({
+          'TC-002': {
+            externalId: 'C123',
+            ...(key ? { idempotencyKey: key } : {}),
+            lastAppliedAt: '2027-01-02T10:06:00Z',
+            lastAppliedRunId: 'RUN-001'
+          }
+        })
+      );
+    }
+
+    await setup('update', 'applied');
+    result(check('before.md', 'after.md'), 0);
+    result(check('before.md', 'unchanged.md'), 1, 'did not change');
+    const aliasMessage = 'distinct pre-apply and post-apply snapshot paths';
+    result(check('before.md', './before.md'), 1, aliasMessage);
+    result(check(), 1, aliasMessage);
+    // Keep the configured base snapshot as the pre-apply fallback.
+    await write('.qa-ai/output/test-management-remote-snapshot.post.md', after);
+    result(check(), 0);
+    await fs.rm(path.join(tmp, '.qa-ai/output/test-management-remote-snapshot.post.md'));
+
+    await setup('create', 'applied');
+    await write('empty.md', header);
+    result(check('empty.md', 'after.md'), 0);
+    result(check('after.md', 'after.md'), 1, aliasMessage);
+    result(check(), 1, aliasMessage);
+
+    // Non-applied rows retain their existing handling.
+    await setup('update', 'skipped');
+    result(check(), 0);
+    await setup('skip', 'skipped');
+    result(check(), 0);
+    await setup('update', 'failed', 'failed');
+    result(check(), 0);
+    await setup('update', 'failed');
+    result(check(), 1, 'expected "failed"');
+  });
+});
+
 test('validate-sync-result: rejects invalid result states', async () => {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'qa-test-res-fail-'));
   try {

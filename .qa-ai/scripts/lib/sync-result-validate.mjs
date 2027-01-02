@@ -287,6 +287,11 @@ export async function validateSyncResult(cwd, options = {}) {
     }
 
     if (result === 'applied') {
+      if ((action === 'create' || action === 'update') && absPre === absPost) {
+        errors.push(
+          `Post-Apply Snapshot: applied ${action} for ID "${id}" requires distinct pre-apply and post-apply snapshot paths.`
+        );
+      }
       if (action === 'create') {
         const idempotencyKey = getDiffRowValue(diffRow, 'idempotency key');
         const mappingEntry = mapping.find((m) => m.idempotencyKey === idempotencyKey);

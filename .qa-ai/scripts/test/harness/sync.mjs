@@ -171,7 +171,13 @@ test('governed sync plan approval and invalidation on modification', async () =>
   }
 });
 
-test('governed sync apply and verify emit ordered audit events', async () => {
+async function assertGovernedSyncAuditEvents(action) {
+  const update = action === 'update';
+  const externalId = update ? 'C123' : 'C124';
+  const preRow = update ? '| C123 | Old | Suite | Active | hash-old |\n' : '';
+  const postRow = update
+    ? '| C123 | Updated | Suite | Active | hash-new |\n'
+    : '| C124 | Created | Suite | Active | hash-created |\n';
   const cwd = await prepareRepo('enterprise', {
     tools: { testManagement: 'testrail' },
     testManagementSync: {
@@ -198,22 +204,22 @@ test('governed sync apply and verify emit ordered audit events', async () => {
     await fs.mkdir(path.join(cwd, '.qa-ai/output'), { recursive: true });
     await fs.writeFile(
       path.join(cwd, '.qa-ai/output/test-management-sync-plan.md'),
-      '# Sync Plan\n| ID | Proposed action | Approval status |\n| --- | --- | --- |\n| TC-001 | Plan to create | Approved |\n',
+      `# Sync Plan\n| ID | Proposed action | Approval status |\n| --- | --- | --- |\n| TC-001 | Plan to ${action} | Approved |\n`,
       'utf8'
     );
     await fs.writeFile(
       path.join(cwd, '.qa-ai/output/test-management-sync-diff.md'),
-      '# Sync Diff\n| ID | Action | External ID | Field changes | Idempotency key |\n| --- | ------ | ----------- | ------------- | --------------- |\n| TC-001 | create | | Title: Created | idemp-1 |\n',
+      `# Sync Diff\n| ID | Action | External ID | Field changes | Idempotency key |\n| --- | ------ | ----------- | ------------- | --------------- |\n| TC-001 | ${action} | ${update ? externalId : ''} | Title: ${update ? 'Updated' : 'Created'} | ${update ? '' : 'idemp-1'} |\n`,
       'utf8'
     );
     await fs.writeFile(
       path.join(cwd, '.qa-ai/output/test-management-remote-snapshot.md'),
-      '# Pre Snapshot\n- Capture Timestamp: 2026-06-18T12:00:00Z\n| External ID | Title | Section/Suite | Status | Hash |\n| ----------- | ----- | ------------- | ------ | ---- |\n',
+      `# Pre Snapshot\n- Capture Timestamp: 2026-06-18T12:00:00Z\n| External ID | Title | Section/Suite | Status | Hash |\n| ----------- | ----- | ------------- | ------ | ---- |\n${preRow}`,
       'utf8'
     );
     await fs.writeFile(
       path.join(cwd, '.qa-ai/output/test-management-rollback-plan.md'),
-      '# Rollback\n| ID | Action | External ID | Rollback action | Rollback details | Status |\n| --- | ------ | ----------- | --------------- | ---------------- | ------ |\n| TC-001 | create | | deactivate | Deactivate by idempotency key idemp-1 | pending |\n',
+      `# Rollback\n| ID | Action | External ID | Rollback action | Rollback details | Status |\n| --- | ------ | ----------- | --------------- | ---------------- | ------ |\n| TC-001 | ${action} | ${update ? externalId : ''} | ${update ? 'restore' : 'deactivate'} | ${update ? 'Restore previous hash' : 'Deactivate by idempotency key idemp-1'} | pending |\n`,
       'utf8'
     );
 
@@ -224,12 +230,19 @@ test('governed sync apply and verify emit ordered audit events', async () => {
 
     await fs.writeFile(
       path.join(cwd, '.qa-ai/output/test-management-apply-log.md'),
-      '# Apply Log\n| ID | Action | External ID | Result | Timestamp |\n| --- | ------ | ----------- | ------ | --------- |\n| TC-001 | create | C124 | applied | 2026-06-18T12:05:00Z |\n',
+      `# Apply Log\n| ID | Action | External ID | Result | Timestamp |\n| --- | ------ | ----------- | ------ | --------- |\n| TC-001 | ${action} | ${externalId} | applied | 2026-06-18T12:05:00Z |\n`,
       'utf8'
     );
     await fs.writeFile(
       path.join(cwd, '.qa-ai/output/test-management-mapping.json'),
-      `{"TC-001":{"externalId":"C124","idempotencyKey":"idemp-1","lastAppliedAt":"2026-06-18T12:05:00Z","lastAppliedRunId":"${snapshot.runId}"}}\n`,
+      JSON.stringify({
+        'TC-001': {
+          externalId,
+          ...(update ? {} : { idempotencyKey: 'idemp-1' }),
+          lastAppliedAt: '2026-06-18T12:05:00Z',
+          lastAppliedRunId: snapshot.runId
+        }
+      }),
       'utf8'
     );
 
@@ -239,9 +252,17 @@ test('governed sync apply and verify emit ordered audit events', async () => {
     const verifyPacket = await nextPhase(cwd);
     assert.equal(verifyPacket.phase.id, 'sync-verify');
     assert.equal(verifyPacket.phase.status, 'active');
+    if (update) {
+      // The configured snapshot is only the before-state, not independent evidence of the update.
+      const missingPost = await checkPhase(cwd);
+      assert.equal(missingPost.ok, false, JSON.stringify(missingPost));
+      assert.match(JSON.stringify(missingPost.validation), /distinct pre-apply and post-apply snapshot paths/);
+      const stillActive = await getActiveRunSnapshot(cwd);
+      assert.notEqual(stillActive.phases['sync-verify'].status, 'completed');
+    }
     await fs.writeFile(
       path.join(cwd, '.qa-ai/output/test-management-remote-snapshot.post.md'),
-      '# Post Snapshot\n- Capture Timestamp: 2026-06-18T13:00:00Z\n| External ID | Title | Section/Suite | Status | Hash |\n| ----------- | ----- | ------------- | ------ | ---- |\n| C124 | Created | Suite | Active | hash-created |\n',
+      `# Post Snapshot\n- Capture Timestamp: 2026-06-18T13:00:00Z\n| External ID | Title | Section/Suite | Status | Hash |\n| ----------- | ----- | ------------- | ------ | ---- |\n${postRow}`,
       'utf8'
     );
 
@@ -262,4 +283,12 @@ test('governed sync apply and verify emit ordered audit events', async () => {
   } finally {
     await fs.rm(cwd, { recursive: true, force: true });
   }
+}
+
+test('governed sync apply and verify emit ordered audit events (create)', async () => {
+  await assertGovernedSyncAuditEvents('create');
+});
+
+test('governed sync update requires separate post-apply evidence before completion', async () => {
+  await assertGovernedSyncAuditEvents('update');
 });
