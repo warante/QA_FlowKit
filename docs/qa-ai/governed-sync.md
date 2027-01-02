@@ -115,3 +115,8 @@ npx qa-flowkit validate-sync-result --json
 
 `validate-sync-result` fails if an apply-log row is missing or extra, an applied case is absent from the post snapshot,
 mapping fields are incomplete, or a failed row is not mirrored in the rollback plan status.
+
+For an applied create or update, use distinct pre-apply and post-apply snapshot files. The original configured snapshot
+may serve as the pre-apply fallback, but must not be reused as post-apply evidence. Capture the post snapshot anew
+from the remote read; for an applied update the case hash must change. The local validator checks artifacts, not
+whether a fresh remote read actually occurred.
