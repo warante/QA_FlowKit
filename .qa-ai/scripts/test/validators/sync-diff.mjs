@@ -414,6 +414,7 @@ test('validate-sync-result: successful writes require distinct pre-apply and pos
     await write('before.md', before);
     await write('after.md', after);
     await write('unchanged.md', before);
+    await fs.link(path.join(tmp, 'after.md'), path.join(tmp, 'after-alias.md'));
     await write(defaultSnapshot, before);
     const args = [
       '--diff-path',
@@ -485,6 +486,7 @@ test('validate-sync-result: successful writes require distinct pre-apply and pos
     await write('empty.md', header);
     result(check('empty.md', 'after.md'), 0);
     result(check('after.md', 'after.md'), 1, aliasMessage);
+    result(check('after.md', 'after-alias.md'), 1, aliasMessage);
     result(check(), 1, aliasMessage);
 
     // Non-applied rows retain their existing handling.

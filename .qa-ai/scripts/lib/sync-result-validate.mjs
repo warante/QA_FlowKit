@@ -1,3 +1,4 @@
+import { stat } from 'node:fs/promises';
 import { normalizeColumn, parseMarkdownTable } from './markdown-table.mjs';
 import { normalizeMappingEntries } from './test-management-mapping.mjs';
 import { getTestManagementMappingFile } from './test-management-config.mjs';
@@ -93,6 +94,16 @@ export async function validateSyncResult(cwd, options = {}) {
     if (!rollbackExists) errors.push(`Rollback plan file not found at ${rollbackPath}`);
     return { ok: false, errors, warnings };
   }
+
+  const [preSnapshotStat, postSnapshotStat] = await Promise.all([
+    stat(absPre, { bigint: true }),
+    stat(absPost, { bigint: true })
+  ]);
+  const sameSnapshot =
+    absPre === absPost ||
+    (preSnapshotStat.ino !== 0n &&
+      preSnapshotStat.ino === postSnapshotStat.ino &&
+      preSnapshotStat.dev === postSnapshotStat.dev);
 
   // Load Run ID to check mapping updates
   let runId = null;
@@ -287,7 +298,7 @@ export async function validateSyncResult(cwd, options = {}) {
     }
 
     if (result === 'applied') {
-      if ((action === 'create' || action === 'update') && absPre === absPost) {
+      if ((action === 'create' || action === 'update') && sameSnapshot) {
         errors.push(
           `Post-Apply Snapshot: applied ${action} for ID "${id}" requires distinct pre-apply and post-apply snapshot paths.`
         );
@@ -363,7 +374,7 @@ export async function validateSyncResult(cwd, options = {}) {
           );
         }
 
-        if (preRow && postRow && absPre !== absPost) {
+        if (preRow && postRow && !sameSnapshot) {
           const preHash = String(preRow.values[normalizeColumn('Hash')] || '').trim();
           const postHash = String(postRow.values[normalizeColumn('Hash')] || '').trim();
           if (preHash === postHash) {
