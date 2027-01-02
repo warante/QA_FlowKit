@@ -78,11 +78,11 @@ async function main() {
   }
 
   // Print summary of RF coverage
-  console.log('[PASS] All linked automated tests and AI eval evidence are valid.');
+  console.log('[PASS] Execution evidence validation completed without errors. Review warnings and RF statuses.');
   console.log('\nRF Execution Summary:');
   for (const [rf, rfReport] of Object.entries(result.report)) {
     console.log(
-      `  - ${rf}: status=${rfReport.status} (tests=${rfReport.totalTests}, automated=${rfReport.automatedTests}, passed=${rfReport.passed}, failed=${rfReport.failed}, quarantined=${rfReport.quarantinedFailed}, missing=${rfReport.missing})`
+      `  - ${rf}: status=${rfReport.status} (tests=${rfReport.totalTests}, automated=${rfReport.automatedTests}, passed=${rfReport.passed}, failed=${rfReport.failed}, quarantined=${rfReport.quarantinedFailed}, skipped=${rfReport.skipped}, missing=${rfReport.missing})`
     );
   }
 }
